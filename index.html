@@ -30,7 +30,7 @@ td input.lb{width:130px}
 <div id="ip" class="card" hidden style="padding:10px;background:#f2f8f4"></div>
 <div id="app"></div><div id="ntc" class="warn" hidden></div>
 <div class="hint">Works offline and saves on this device. Every cell is editable. Total Hours and Variance calculate themselves; type a value to override (orange underline) and clear it to return to automatic. Orange cells need a look: a negative variance, or hours entered with no contract hours.</div>
-<div class="hint" id="bkl"></div><div class="bar"><button id="bk">Download backup</button><label class="btn">Restore backup<input type="file" id="rs" accept=".json" hidden></label><button id="clr">Clear all data</button></div>
+<div class="hint" id="bkl"></div><div class="bar"><button id="bk">Download backup</button><label class="btn">Restore backup<input type="file" id="rs" accept=".json" hidden></label><button id="upd">Update app</button><button id="clr">Clear all data</button></div><div class="hint">App version 5 · 19/12/2026</div>
 </main><script>
 function crc(b){let t=crc.t;if(!t){t=crc.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}let r=-1;for(const x of b)r=t[(r^x)&255]^(r>>>8);return(r^-1)>>>0}
 function zip(files){const e=new TextEncoder(),parts=[],cd=[];let off=0;
@@ -224,6 +224,7 @@ else if(i=='pdel'){if(confirm('Delete this period and its hours?')){S.periods=S.
 else if(i=='addS'){const n=prompt('Staff name');if(n&&n.trim()){S.staff.push({id:Date.now(),name:n.trim(),rows:['Contact Hours','Travel Time','Holiday','Sickness'].map(l=>({l,v:{}})),contract:{},ov:{total:{},variance:{}},notes:{}});save();render()}}
 else if(i=='bk'){dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'Open_Doors_Variance_Backup_'+new Date().toISOString().slice(0,10)+'.json');try{localStorage.setItem(BK,String(Date.now()))}catch(e){}bkn()}
 else if(i=='clr'){if(confirm('Delete ALL staff, periods and hours from this device?')&&confirm('Are you sure? Download a backup first if unsure.')){S={periods:[],staff:[]};fp=fs='';save();render()}}
+else if(i=='upd'){if(confirm('Update the app now? Your data stays on this phone.'))(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?u='+Date.now())})()}
 else if(d.x=='addr'){p.rows.push({l:'New row',v:{}});save();render()}
 else if(d.x=='delr'){p.rows.splice(d.r,1);save();render()}
 else if(d.x=='dels'){if(confirm('Delete '+p.name+'?')){S.staff=S.staff.filter(x=>x!==p);save();render()}}
