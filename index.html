@@ -1,6 +1,5 @@
 <!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#247F80"><link rel="manifest" href="manifest.webmanifest"><title>Open Doors Staff Variance Tracker</title>
 <style>
-  
 :root{--sage:#B1D5BB;--gold:#EDB32E;--org:#F5A623;--teal:#1A9A9A;--dark:#247F80;--b:#cfd8d6;--t:#1b2a2a}
 *{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:#fff;color:var(--t)}
 header{background:var(--dark);color:#fff;padding:12px 14px}h1{font-size:18px;margin:0}main{padding:12px}
@@ -24,14 +23,14 @@ th:first-child{z-index:3}
 td input.lb{width:130px}
 .bulk{align-items:center;background:#f2f8f4;border:1px solid var(--b);border-radius:10px;padding:8px 10px}.bulk b{flex:1;min-width:160px}
 .warn{background:#fff3d6;border:1px solid var(--org);border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:13px}#ntc{position:fixed;left:10px;right:10px;bottom:10px;z-index:9;margin:0;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.mn{border:1px solid var(--b);border-radius:10px;padding:8px 10px;margin-bottom:12px;background:#f2f8f4}.mn summary{cursor:pointer;font-weight:bold;color:var(--dark)}
 </style></head><body>
 <header><h1>Open Doors Staff Variance Tracker</h1></header><main>
-<div id="bkw" class="warn" hidden></div><div class="bar"><select id="fp"></select><select id="fs"></select><button class="p" id="addP">+ Period</button><button id="edP">Edit period</button><button class="p" id="addS">+ Staff</button><label class="btn p">Import Excel<input type="file" id="im" accept=".xlsx" hidden></label><button id="un">↶ Undo</button><button id="re">↷ Redo</button></div>
+<div id="bkw" class="warn" hidden></div><details class="mn"><summary>☰ Menu: backup and update</summary><div class="hint" id="bkl"></div><div class="bar"><button id="bk">Download backup</button><label class="btn">Restore backup<input type="file" id="rs" accept=".json" hidden></label><button id="upd">Update app</button><button id="clr">Clear all data</button></div><div class="hint">App version 6 · 19/12/2026</div></details><div class="bar"><select id="fp"></select><select id="fs"></select><button class="p" id="addP">+ Period</button><button id="edP">Edit period</button><button class="p" id="addS">+ Staff</button><label class="btn p">Import Excel<input type="file" id="im" accept=".xlsx" hidden></label><button id="un">↶ Undo</button><button id="re">↷ Redo</button></div>
 <div id="pp" class="card" hidden><b>Payroll period</b><div class="bar" style="margin:8px 0 0"><input id="pl" placeholder="Label, e.g. October 2026"><input id="ps" type="text" autocomplete="off" placeholder="Start DD/MM/YYYY"><input id="pe" type="text" autocomplete="off" placeholder="End DD/MM/YYYY"><button class="p" id="psv">Save</button><button id="pcx">Cancel</button><button id="pdel" hidden>Delete period</button></div></div>
 <div id="ip" class="card" hidden style="padding:10px;background:#f2f8f4"></div>
 <div id="app"></div><div id="ntc" class="warn" hidden></div>
 <div class="hint">Works offline and saves on this device. Every cell is editable. Total Hours and Variance calculate themselves; type a value to override (orange underline) and clear it to return to automatic. Orange cells need a look: a negative variance, or hours entered with no contract hours.</div>
-<div class="hint" id="bkl"></div><div class="bar"><button id="bk">Download backup</button><label class="btn">Restore backup<input type="file" id="rs" accept=".json" hidden></label><button id="upd">Update app</button><button id="clr">Clear all data</button></div><div class="hint">App version 5 · 19/12/2026</div>
 </main><script>
 function crc(b){let t=crc.t;if(!t){t=crc.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}let r=-1;for(const x of b)r=t[(r^x)&255]^(r>>>8);return(r^-1)>>>0}
 function zip(files){const e=new TextEncoder(),parts=[],cd=[];let off=0;
