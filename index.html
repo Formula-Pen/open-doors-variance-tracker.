@@ -43,17 +43,18 @@ return new Blob([...parts,...cd,new Uint8Array(z.buffer)],{type:'application/vnd
 const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const XF=(f,l,n,b,a)=>`<xf numFmtId="${n}" fontId="${f}" fillId="${l}" borderId="${b||0}" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${a||''}/></xf>`,
 CE=' horizontal="center"',LE=' horizontal="left"',
-ST={title:[1,1],h:[2,2],'':[3,8],con:[3,8],dt:[0,0],tot:[4,5],var:[6,7],note:[9,9],sp:[0,0]},
+ST={title:[1,1],h:[2,2],'':[3,8],con:[3,8],dt:[0,0],tot:[4,5],var:[6,7],note:[13,13],sp:[0,0],div:[12,12]},
 FL=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`;
-/* sheets = [[sheetName, grid], ...]  one sheet per staff member, months stacked vertically */
-function xlsx(sheets){const L=i=>String.fromCharCode(65+i),HT={title:54,h:26,dt:22,tot:28,var:28,'':24,con:24,sp:16},
+/* sheets = [[sheetName, grid], ...]  one sheet per staff member, months stacked vertically (latest first) */
+function xlsx(sheets){const L=i=>String.fromCharCode(65+i),HT={title:54,h:26,dt:22,tot:28,var:28,'':24,con:24,sp:16,div:8},
 NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',H='<?xml version="1.0" encoding="UTF-8"?>',
+RT=v=>{const F='<sz val="12"/><rFont val="Arial"/>';return`<r><rPr><b/>${F}</rPr><t>Note</t></r><r><rPr>${F}</rPr><t xml:space="preserve">${X('\n'+v)}</t></r>`},
 sx=g=>{const w=Math.max(...g.map(r=>r.c.length)),mg=[],tw=36+24*(w-1);
-const rows=g.map((r,i)=>{const n=r.s=='note'?1:w;let o='';
+const rows=g.map((r,i)=>{const n=w;let o='';
 if(r.s=='title'||r.s=='note')mg.push(`<mergeCell ref="A${i+1}:${L(w-1)}${i+1}"/>`);
 for(let j=0;j<n;j++){const v=r.c[j],e=v===''||v==null,ref=L(j)+(i+1),[a,b]=ST[r.s];let s=typeof v=='number'||(e&&j)?b:a;if(j&&r.s=='h')s=10;if(j&&r.s=='dt')s=11;
-o+=e?`<c r="${ref}" s="${s}"/>`:typeof v=='number'?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`}
-const ht=r.s=='note'?18*Math.ceil(r.c[0].length/(tw*.85))+8:HT[r.s]||24;
+o+=e?`<c r="${ref}" s="${s}"/>`:typeof v=='number'?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is>${r.s=='note'?RT(v):`<t xml:space="preserve">${X(v)}</t>`}</is></c>`}
+const ht=r.s=='note'?r.c[0].split('\n').reduce((a,l)=>a+Math.ceil(l.length/Math.max(20,tw*1.2)),1)*18+12:HT[r.s]||24;
 return`<row r="${i+1}" ht="${ht}" customHeight="1">${o}</row>`}).join('');
 return H+`<worksheet ${NS}><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="${w}" width="24" customWidth="1"/></cols><sheetData>${rows}</sheetData><mergeCells count="${mg.length}">${mg.join('')}</mergeCells></worksheet>`},
 used=new Set(),nm=sheets.map(([n])=>{const b=X(String(n).replace(/[\\\/?*\[\]:"']/g,'').slice(0,28)||'Sheet');let s=b,i=2;while(used.has(s.toLowerCase()))s=b+' '+i++;used.add(s.toLowerCase());return s}),N=sheets.length;
@@ -61,18 +62,18 @@ return zip([['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformat
 ['_rels/.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
 ['xl/workbook.xml',H+`<workbook ${NS} xmlns:r="${R}"><sheets>${nm.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
 ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${N+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
-['xl/styles.xml',H+`<styleSheet ${NS}><numFmts count="0"/><fonts count="4"><font><sz val="12"/><name val="Arial"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['247F80','1A9A9A','B1D5BB','EDB32E'].map(FL).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left','right','top','bottom'].map(k=>`<${k} style="thin"><color rgb="FF9DB5B1"/></${k}>`).join('')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">${[XF(0,0,0),XF(3,2,0,0,CE+' wrapText="1"'),XF(1,3,0,0,LE),XF(0,0,0,1,LE),XF(2,4,0,0,LE),XF(2,4,2,0,CE),XF(2,5,0,0,LE),XF(2,5,2,0,CE),XF(0,0,2,1,CE),XF(0,0,0,0,LE+' wrapText="1"'),XF(1,3,0,0,CE),XF(0,0,0,0,CE)].join('')}</cellXfs></styleSheet>`],
+['xl/styles.xml',H+`<styleSheet ${NS}><numFmts count="0"/><fonts count="4"><font><sz val="12"/><name val="Arial"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['247F80','1A9A9A','B1D5BB','EDB32E','FFF6DC'].map(FL).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left','right','top','bottom'].map(k=>`<${k} style="thin"><color rgb="FF9DB5B1"/></${k}>`).join('')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">${[XF(0,0,0),XF(3,2,0,0,CE+' wrapText="1"'),XF(1,3,0,0,LE),XF(0,0,0,1,LE),XF(2,4,0,0,LE),XF(2,4,2,0,CE),XF(2,5,0,0,LE),XF(2,5,2,0,CE),XF(0,0,2,1,CE),XF(0,0,0,0,LE+' wrapText="1"'),XF(1,3,0,0,CE),XF(0,0,0,0,CE),XF(0,2,0),XF(0,6,0,1,LE+' wrapText="1"')].join('')}</cellXfs></styleSheet>`],
 ...sheets.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sx(s[1])])])}
 
-/* Image + PDF: drawn on a canvas sized exactly to the content (months stacked vertically) */
+/* Image + PDF: drawn on a canvas sized exactly to the content (months stacked vertically, latest first) */
 function cv(g){const sc=2,F='Arial,Helvetica,sans-serif',c=document.createElement('canvas'),x=c.getContext('2d'),P=28,f=(w,s)=>{x.font=`${w} ${s}px ${F}`},m=t=>x.measureText(String(t)).width,
 T=g[0].c[0].split('\n'),rs=g.slice(1);
-f('bold',17);const lw=Math.max(...rs.filter(r=>r.s!='note'&&r.s!='sp').map(r=>m(r.c[0])))+44;
+f('bold',17);const lw=Math.max(...rs.filter(r=>r.s!='note'&&r.s!='sp'&&r.s!='div').map(r=>m(r.c[0])))+44;
 let cw=Math.max(200,...rs.filter(r=>r.s=='h'||r.s=='dt').map(r=>m(r.c[1])+36));
 f('bold',22);const tw=Math.max(...T.map(m))+60;if(lw+cw<tw)cw=tw-lw;const W=lw+cw;
-const wr=t=>{f('normal',15);const o=[];let u='';for(const w of t.split(/\s+/)){if(u&&m(u+' '+w)>W-12){o.push(u);u=w}else u=u?u+' '+w:w}o.push(u);return o};
-const RH={h:46,dt:36,tot:48,var:48,sp:24},th=T.length*30+28;
-rs.forEach(r=>{r.h=r.s=='note'?(r.l=wr(r.c[0])).length*24+16:RH[r.s]||42});
+const wr=t=>{f('normal',15);const o=[];let u='';for(const w of t.split(/\s+/)){if(u&&m(u+' '+w)>W-48){o.push(u);u=w}else u=u?u+' '+w:w}o.push(u);return o};
+const RH={h:46,dt:36,tot:48,var:48,sp:18,div:8},th=T.length*30+28;
+rs.forEach(r=>{if(r.s=='note'){r.l=[];r.c[0].split('\n').forEach(t=>wr(t).forEach(u=>r.l.push(u)));r.h=54+r.l.length*24}else r.h=RH[r.s]||42});
 const H=P*2+th+rs.reduce((a,r)=>a+r.h,0);
 c.width=(W+2*P)*sc;c.height=H*sc;x.scale(sc,sc);x.fillStyle='#fff';x.fillRect(0,0,W+2*P,H);x.textBaseline='middle';
 let y=P;x.fillStyle='#247F80';x.fillRect(P,y,W,th);x.fillStyle='#fff';x.textAlign='center';
@@ -80,7 +81,10 @@ T.forEach((t,i)=>{f(i?'normal':'bold',i?18:22);x.fillText(t,P+W/2,y+(th-T.length
 const CL={h:['#1A9A9A','#fff'],dt:['#E6F1EA','#1b2a2a'],tot:['#B1D5BB','#1b2a2a'],var:['#EDB32E','#1b2a2a']};
 for(const r of rs){const h=r.h;
 if(r.s=='sp'){y+=h;continue}
-if(r.s=='note'){f('normal',15);x.fillStyle='#2b3b3b';x.textAlign='left';r.l.forEach((t,i)=>x.fillText(t,P+4,y+20+i*24));y+=h;continue}
+if(r.s=='div'){x.fillStyle='#247F80';x.fillRect(P,y,W,h);y+=h;continue}
+if(r.s=='note'){x.fillStyle='#FFF6DC';x.fillRect(P,y,W,h);x.strokeStyle='#E2C46B';x.lineWidth=1;x.strokeRect(P+.5,y+.5,W-1,h-1);x.fillStyle='#EDB32E';x.fillRect(P,y,6,h);
+f('bold',16);x.fillStyle='#247F80';x.textAlign='left';x.fillText('Note',P+22,y+28);
+f('normal',15);x.fillStyle='#2b3b3b';r.l.forEach((t,i)=>x.fillText(t,P+22,y+54+i*24));y+=h;continue}
 const[bg,fg]=CL[r.s]||['#fff','#1b2a2a'],b=r.s=='tot'||r.s=='var'||r.s=='h';
 for(let j=0;j<=1;j++){const x0=P+(j?lw:0),w=j?cw:lw,v=r.c[j];x.fillStyle=bg;x.fillRect(x0,y,w,h);
 if(!b){x.strokeStyle='#9DB5B1';x.lineWidth=1;x.strokeRect(x0+.5,y+.5,w-1,h-1)}
@@ -154,12 +158,15 @@ if(!ns)return alert('No staff sheets were found in this file.');
 fp=fs='';save();$('ip').hidden=true;render();alert('Imported '+ns+' staff into '+Object.keys(sel).length+' period(s). Use Undo if this is not what you expected.')});
 function calc(p){const T={},V={};let pv=0;S.periods.forEach(d=>{const k=d.id,a=r2(p.rows.reduce((s,r)=>s+num(r.v[k]),0)),ot=p.ov.total[k],t=has(ot)?num(ot):a;T[k]={v:t,o:has(ot)};
 const av=t===0?0:r2(pv+t-num(p.contract[k])),ov=p.ov.variance[k];V[k]={v:has(ov)?num(ov):av,o:has(ov)};pv=V[k].v});return{T,V}}
+/* note text -> one line per sentence (used by Excel, PDF and Image) */
+const nl=t=>t.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+/* months are listed latest first; a clear divider sits between months */
 function grid(p,pds){const{T,V}=calc(p),nv=x=>has(x)?(isNaN(parseFloat(x))?x:parseFloat(x)):'',k=d=>d.id,
 g=[{s:'title',c:['Open Doors Staff Variance Tracker\n'+p.name+' | '+(pds.length==1?pds[0].label:'All periods')]}];
-pds.forEach((d,i)=>{if(i)g.push({s:'sp',c:['']});g.push({s:'h',c:['Payroll period',d.label]},{s:'dt',c:['Dates',rng(d)]});
+pds.slice().reverse().forEach((d,i)=>{if(i)g.push({s:'sp',c:['']},{s:'div',c:['']},{s:'sp',c:['']});g.push({s:'h',c:['Payroll period',d.label]},{s:'dt',c:['Dates',rng(d)]});
 p.rows.forEach(r=>g.push({s:'',c:[r.l,nv(r.v[k(d)])]}));
 g.push({s:'tot',c:['Total Hours',T[k(d)].v]},{s:'con',c:['Salary Paid / Contract Hours',nv(p.contract[k(d)])]},{s:'var',c:['Variance',V[k(d)].v]});
-const t=(p.notes[k(d)]||'').trim();if(t)g.push({s:'note',c:['Note: '+t]})});return g}
+const t=(p.notes[k(d)]||'').trim();if(t)g.push({s:'sp',c:['']},{s:'note',c:[nl(t).join('\n')]})});return g}
 function go(from,to){if(!from.length)return;to.push(last);last=from.pop();S=JSON.parse(last);try{localStorage.setItem(KEY,last)}catch(e){}render()}
 const ub=()=>{$('un').disabled=!H.length;$('re').disabled=!R.length};
 function render(){ub();const pd=S.periods,sel=(id,o,v)=>{$(id).innerHTML=o.map(([a,l])=>`<option value="${q(a)}"${a===v?' selected':''}>${q(l)}</option>`).join('')};
