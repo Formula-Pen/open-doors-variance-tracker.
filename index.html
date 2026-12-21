@@ -21,16 +21,17 @@ td:first-child,th:first-child{position:sticky;left:0;box-shadow:4px 0 5px -3px r
 td:first-child{z-index:1;background:#fff}
 th:first-child{z-index:3}
 td input.lb{width:130px}
+label.zt{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px;color:var(--t)}label.zt input{width:22px;height:22px;padding:0;margin:0}
 .bulk{align-items:center;background:#f2f8f4;border:1px solid var(--b);border-radius:10px;padding:8px 10px}.bulk b{flex:1;min-width:160px}
 .warn{background:#fff3d6;border:1px solid var(--org);border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:13px}#ntc{position:fixed;left:10px;right:10px;bottom:10px;z-index:9;margin:0;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .mn{border:1px solid var(--b);border-radius:10px;padding:8px 10px;margin-bottom:12px;background:#f2f8f4}.mn summary{cursor:pointer;font-weight:bold;color:var(--dark)}
 </style></head><body>
 <header><h1>Open Doors Staff Variance Tracker</h1></header><main>
-<div id="bkw" class="warn" hidden></div><details class="mn"><summary>☰ Menu: backup and update</summary><div class="hint" id="bkl"></div><div class="bar"><button id="bk">Download backup</button><label class="btn">Restore backup<input type="file" id="rs" accept=".json" hidden></label><button id="upd">Update app</button><button id="clr">Clear all data</button></div><div class="hint">App version 6 · 19/12/2026</div></details><div class="bar"><select id="fp"></select><select id="fs"></select><button class="p" id="addP">+ Period</button><button id="edP">Edit period</button><button class="p" id="addS">+ Staff</button><label class="btn p">Import Excel<input type="file" id="im" accept=".xlsx" hidden></label><button id="un">↶ Undo</button><button id="re">↷ Redo</button></div>
+<div id="bkw" class="warn" hidden></div><details class="mn"><summary>☰ Menu: backup and update</summary><div class="hint" id="bkl"></div><div class="bar"><button id="bk">Download backup</button><label class="btn">Restore backup<input type="file" id="rs" accept=".json" hidden></label><button id="upd">Update app</button><button id="clr">Clear all data</button></div><div class="hint">App version 7 · 21/12/2026</div></details><div class="bar"><select id="fp"></select><select id="fs"></select><button class="p" id="addP">+ Period</button><button id="edP">Edit period</button><button class="p" id="addS">+ Staff</button><label class="btn p">Import Excel<input type="file" id="im" accept=".xlsx" hidden></label><button id="un">↶ Undo</button><button id="re">↷ Redo</button></div>
 <div id="pp" class="card" hidden><b>Payroll period</b><div class="bar" style="margin:8px 0 0"><input id="pl" placeholder="Label, e.g. October 2026"><input id="ps" type="text" autocomplete="off" placeholder="Start DD/MM/YYYY"><input id="pe" type="text" autocomplete="off" placeholder="End DD/MM/YYYY"><button class="p" id="psv">Save</button><button id="pcx">Cancel</button><button id="pdel" hidden>Delete period</button></div></div>
 <div id="ip" class="card" hidden style="padding:10px;background:#f2f8f4"></div>
 <div id="app"></div><div id="ntc" class="warn" hidden></div>
-<div class="hint">Works offline and saves on this device. Every cell is editable. Total Hours and Variance calculate themselves; type a value to override (orange underline) and clear it to return to automatic. Orange cells need a look: a negative variance, or hours entered with no contract hours.</div>
+<div class="hint">Works offline and saves on this device. Every cell is editable. Total Hours and Variance calculate themselves; type a value to override (orange underline) and clear it to return to automatic. Orange cells need a look: a negative variance, or hours entered with no contract hours. Under each note, tick "Count this period even with zero hours" when a month has no hours but the running variance should still carry forward. This tick is only on screen and is not shown in downloads.</div>
 </main><script>
 function crc(b){let t=crc.t;if(!t){t=crc.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}let r=-1;for(const x of b)r=t[(r^x)&255]^(r>>>8);return(r^-1)>>>0}
 function zip(files){const e=new TextEncoder(),parts=[],cd=[];let off=0;
@@ -119,6 +120,8 @@ out.push({name:s.getAttribute('name'),cells})}return out}
 
 const KEY='ccs_variance_tracker_v1',$=id=>document.getElementById(id),MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}S=S||{periods:[],staff:[]};S.periods.forEach(d=>{if(d.end&&!/\d{4}/.test(d.label))d.label=d.label+' '+d.end.slice(0,4)});
+/* zc = per staff, per period tick: count the period even when it has zero hours (screen only, not in downloads) */
+const nz=()=>S.staff.forEach(p=>{p.zc=p.zc||{}});nz();
 let fp='',fs='',ep=0;
 let H=[],R=[],last=JSON.stringify(S);
 const save=()=>{const now=JSON.stringify(S);if(now!==last){H.push(last);if(H.length>100)H.shift();R=[];last=now}try{localStorage.setItem(KEY,now)}catch(e){}},num=x=>{const n=parseFloat(x);return isNaN(n)?0:n},r2=n=>Math.round(n*100)/100,has=x=>x!==undefined&&x!=='',
@@ -157,11 +160,11 @@ if(!Object.keys(sel).length)return alert('Tick at least one month.');
 S.periods.push(...add);S.periods.sort((a,c)=>a.start<c.start?-1:1);let ns=0;
 for(const s of IMD){const c=s.cells;
 if(s.bl.length){const bs=s.bl.filter(b=>sel[b.mk]);if(!bs.length)continue;const sn=((String(c.A1||'').split('\n')[1]||'').split(' | ')[0]||s.name).trim();
-let st=S.staff.find(z=>z.name.toLowerCase()==sn.toLowerCase());if(!st){st={id:Date.now()+100+ns,name:sn,rows:[],contract:{},ov:{total:{},variance:{}},notes:{}};S.staff.push(st)}ns++;
+let st=S.staff.find(z=>z.name.toLowerCase()==sn.toLowerCase());if(!st){st={id:Date.now()+100+ns,name:sn,rows:[],contract:{},ov:{total:{},variance:{}},notes:{},zc:{}};S.staff.push(st)}ns++;
 for(const b of bs){const p=sel[b.mk];for(const[l,v]of b.rows){let row=st.rows.find(z=>z.l.trim().toLowerCase()==l.toLowerCase());if(!row){row={l,v:{}};st.rows.push(row)}row.v[p.id]=v}if(b.ct)st.contract[p.id]=b.ct;if(b.nt)st.notes[p.id]=b.nt}continue}
 const nm=String(c.A1||s.name).trim(),h=hd(c);if(!h)continue;const hr=h.hr,cols=h.cols.map(([j,mk],k)=>[j,sel[mk],k]).filter(z=>z[1]);if(!cols.length)continue;
 let st=S.staff.find(z=>z.name.toLowerCase()==nm.toLowerCase());
-if(!st){st={id:Date.now()+100+ns,name:nm,rows:[],contract:{},ov:{total:{},variance:{}},notes:{}};S.staff.push(st)}ns++;
+if(!st){st={id:Date.now()+100+ns,name:nm,rows:[],contract:{},ov:{total:{},variance:{}},notes:{},zc:{}};S.staff.push(st)}ns++;
 for(let r=1;r<=60;r++){const lab=String(c['A'+r]||'').trim();
 if(r<hr){if(r==1)for(const[j,p]of cols){const t=c[CL(j)+1];if(typeof t=='string'&&t.trim())st.notes[p.id]=t.trim()}continue}
 if(r==hr||!lab)continue;
@@ -172,8 +175,9 @@ let row=st.rows.find(z=>z.l.trim().toLowerCase()==lab.toLowerCase());if(!row){ro
 for(const[j,p]of cols){const v=c[CL(j)+r];row.v[p.id]=typeof v=='number'?String(r2(v)):''}}}
 if(!ns)return alert('No staff sheets were found in this file.');
 fp=fs='';save();$('ip').hidden=true;render();alert('Imported '+ns+' staff into '+Object.keys(sel).length+' period(s). Use Undo if this is not what you expected.')});
+/* a period with zero hours gives variance 0, unless the staff member has ticked it to be counted (then the running variance carries forward) */
 function calc(p){const T={},V={};let pv=0;S.periods.forEach(d=>{const k=d.id,a=r2(p.rows.reduce((s,r)=>s+num(r.v[k]),0)),ot=p.ov.total[k],t=has(ot)?num(ot):a;T[k]={v:t,o:has(ot)};
-const av=t===0?0:r2(pv+t-num(p.contract[k])),ov=p.ov.variance[k];V[k]={v:has(ov)?num(ov):av,o:has(ov)};pv=V[k].v});return{T,V}}
+const av=(t===0&&!(p.zc&&p.zc[k]))?0:r2(pv+t-num(p.contract[k])),ov=p.ov.variance[k];V[k]={v:has(ov)?num(ov):av,o:has(ov)};pv=V[k].v});return{T,V}}
 /* note text -> one line per sentence (used by Excel, PDF and Image) */
 const nl=t=>t.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
 /* months are listed latest first; a clear divider sits between months */
@@ -183,7 +187,7 @@ pds.slice().reverse().forEach((d,i)=>{if(i)g.push({s:'sp',c:['']},{s:'div',c:[''
 p.rows.forEach(r=>g.push({s:'',c:[r.l,nv(r.v[k(d)])]}));
 g.push({s:'tot',c:['Total Hours',T[k(d)].v]},{s:'con',c:['Salary Paid / Contract Hours',nv(p.contract[k(d)])]},{s:'var',c:['Variance',V[k(d)].v]});
 const t=(p.notes[k(d)]||'').trim();if(t)g.push({s:'sp',c:['']},{s:'note',c:[nl(t).join('\n')]})});return g}
-function go(from,to){if(!from.length)return;to.push(last);last=from.pop();S=JSON.parse(last);try{localStorage.setItem(KEY,last)}catch(e){}render()}
+function go(from,to){if(!from.length)return;to.push(last);last=from.pop();S=JSON.parse(last);nz();try{localStorage.setItem(KEY,last)}catch(e){}render()}
 const BK='ccs_variance_backup_v1',f2=v=>{const t=String(v==null?'':v).trim();return/^-?\d+(\.\d+)?$/.test(t)?parseFloat(t).toFixed(2):t},
 grow=t=>{t.style.height='auto';t.style.height=Math.max(50,t.scrollHeight+2)+'px'},
 ntc=m=>{const e=$('ntc');e.textContent=m;e.hidden=false;clearTimeout(ntc.t);ntc.t=setTimeout(()=>{e.hidden=true},7000)},
@@ -203,14 +207,14 @@ inp=(a,m,v,c,r)=>`<td><input inputmode="decimal" class="${c||''}" data-a="${a}" 
 return`<div class="card"><div class="hd"><input class="nm" data-a="n" ${D} value="${q(p.name)}">${fs?`<button class="p" data-x="xlsx" ${D}>Excel</button><button class="p" data-x="pdf" ${D}>PDF</button><button class="p" data-x="png" ${D}>Image</button><button class="p" data-x="share" ${D}>Share</button>`:''}<button data-x="dels" ${D}>Delete</button></div><div class="bd"><div class="sc"><table><tr><th></th>${sh.map(d=>`<th>${q(d.label)}<br><small>${rng(d)}</small></th>`).join('')}<th></th></tr>`+
 p.rows.map((r,i)=>`<tr><td><input class="lb" data-a="l" ${D} data-r="${i}" value="${q(r.l)}"></td>${sh.map(d=>inp('v',d.id,r.v[d.id]||'','',i)).join('')}<td><button class="x" data-x="delr" ${D} data-r="${i}">×</button></td></tr>`).join('')+
 `<tr class="t"><td>Total Hours</td>${sh.map(d=>inp('t',d.id,T[d.id].v,T[d.id].o?'ov':'')).join('')}</tr><tr><td>Salary Paid / Contract Hours</td>${sh.map(d=>inp('c',d.id,p.contract[d.id]||'',T[d.id].v>0&&!has(p.contract[d.id])?'al':'')).join('')}</tr><tr class="v"><td>Variance</td>${sh.map(d=>inp('va',d.id,V[d.id].v,(V[d.id].o?'ov ':'')+(V[d.id].v<0?'al':''))).join('')}</tr></table></div>
-<button data-x="addr" ${D}>+ Row</button><div style="margin-top:8px">${sh.map(d=>`<label>Note: ${q(d.label)} (${rng(d)})</label><textarea data-a="pn" ${D} data-m="${d.id}" placeholder="Write a short note for this period">${q(p.notes[d.id])}</textarea>`).join('')}</div></div></div>`}).join('');document.querySelectorAll('#app textarea').forEach(grow)}
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.a){const p=S.staff.find(x=>x.id==d.p),v=t.value.trim();
-if(d.a=='v')p.rows[d.r].v[d.m]=v;else if(d.a=='c')p.contract[d.m]=v;else if(d.a=='t')p.ov.total[d.m]=v;else if(d.a=='va')p.ov.variance[d.m]=v;else if(d.a=='l')p.rows[d.r].l=v;else if(d.a=='n')p.name=v||p.name;else p.notes[d.m]=t.value;
-if(['v','c','t','va'].includes(d.a)){const ix=S.periods.findIndex(z=>z.id==d.m),cc=calc(p),lt=ix<0?[]:S.periods.slice(ix+1).filter(z=>cc.T[z.id].v);if(lt.length)ntc('Heads up: changing '+S.periods[ix].label+' also updates the running variance for '+lt.map(z=>z.label).join(', ')+'.')}
+<button data-x="addr" ${D}>+ Row</button><div style="margin-top:8px">${sh.map(d=>`<label>Note: ${q(d.label)} (${rng(d)})</label><label class="zt"><input type="checkbox" data-a="z" ${D} data-m="${d.id}" ${p.zc&&p.zc[d.id]?'checked':''}> Count this period even with zero hours</label><textarea data-a="pn" ${D} data-m="${d.id}" placeholder="Write a short note for this period">${q(p.notes[d.id])}</textarea>`).join('')}</div></div></div>`}).join('');document.querySelectorAll('#app textarea').forEach(grow)}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.a){const p=S.staff.find(x=>x.id==d.p),v=t.value.trim();p.zc=p.zc||{};
+if(d.a=='v')p.rows[d.r].v[d.m]=v;else if(d.a=='c')p.contract[d.m]=v;else if(d.a=='t')p.ov.total[d.m]=v;else if(d.a=='va')p.ov.variance[d.m]=v;else if(d.a=='l')p.rows[d.r].l=v;else if(d.a=='n')p.name=v||p.name;else if(d.a=='z')p.zc[d.m]=t.checked;else p.notes[d.m]=t.value;
+if(['v','c','t','va','z'].includes(d.a)){const ix=S.periods.findIndex(z=>z.id==d.m),cc=calc(p),lt=ix<0?[]:S.periods.slice(ix+1).filter(z=>cc.T[z.id].v);if(lt.length)ntc('Heads up: changing '+S.periods[ix].label+' also updates the running variance for '+lt.map(z=>z.label).join(', ')+'.')}
 save();render()}
 else if(t.id=='fp'){fp=t.value;render()}else if(t.id=='fs'){fs=t.value;render()}
 else if(t.id=='im'&&t.files[0]){imp(t.files[0]).finally(()=>{t.value=''})}
-else if(t.id=='rs'&&t.files[0]){const f=new FileReader();f.onload=()=>{try{const j=JSON.parse(f.result);if(!Array.isArray(j.periods)||!Array.isArray(j.staff))throw 0;if(confirm('Replace all current data with this backup?')){S=j;save();fp=fs='';render()}}catch(x){alert('This is not a valid backup file.')}t.value=''};f.readAsText(t.files[0])}});
+else if(t.id=='rs'&&t.files[0]){const f=new FileReader();f.onload=()=>{try{const j=JSON.parse(f.result);if(!Array.isArray(j.periods)||!Array.isArray(j.staff))throw 0;if(confirm('Replace all current data with this backup?')){S=j;nz();save();fp=fs='';render()}}catch(x){alert('This is not a valid backup file.')}t.value=''};f.readAsText(t.files[0])}});
 function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function openP(id){ep=id;const d=S.periods.find(x=>x.id==id)||{label:'',start:'',end:''};$('pl').value=d.label;$('ps').value=fmt(d.start);$('pe').value=fmt(d.end);$('pdel').hidden=!id;$('pp').hidden=false}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=S.staff.find(x=>x.id==d.p),i=b.id;
@@ -221,7 +225,7 @@ if(S.periods.some(x=>x.id!=ep&&s<=x.end&&en>=x.start)&&!confirm('This period ove
 let o=S.periods.find(x=>x.id==ep);if(o)Object.assign(o,{label:lab,start:s,end:en});else{o={id:Date.now(),label:lab,start:s,end:en};S.periods.push(o)}
 S.periods.sort((a,c)=>a.start<c.start?-1:1);fp=String(o.id);save();$('pp').hidden=true;render()}
 else if(i=='pdel'){if(confirm('Delete this period and its hours?')){S.periods=S.periods.filter(x=>x.id!=ep);fp='';save();$('pp').hidden=true;render()}}
-else if(i=='addS'){const n=prompt('Staff name');if(n&&n.trim()){S.staff.push({id:Date.now(),name:n.trim(),rows:['Contact Hours','Travel Time','Holiday','Sickness'].map(l=>({l,v:{}})),contract:{},ov:{total:{},variance:{}},notes:{}});save();render()}}
+else if(i=='addS'){const n=prompt('Staff name');if(n&&n.trim()){S.staff.push({id:Date.now(),name:n.trim(),rows:['Contact Hours','Travel Time','Holiday','Sickness'].map(l=>({l,v:{}})),contract:{},ov:{total:{},variance:{}},notes:{},zc:{}});save();render()}}
 else if(i=='bk'){dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'Open_Doors_Variance_Backup_'+new Date().toISOString().slice(0,10)+'.json');try{localStorage.setItem(BK,String(Date.now()))}catch(e){}bkn()}
 else if(i=='clr'){if(confirm('Delete ALL staff, periods and hours from this device?')&&confirm('Are you sure? Download a backup first if unsure.')){S={periods:[],staff:[]};fp=fs='';save();render()}}
 else if(i=='upd'){if(confirm('Update the app now? Your data stays on this phone.'))(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?u='+Date.now())})()}
